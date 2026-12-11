@@ -7,15 +7,21 @@
 # Secure-by-default: delete this file → DENY-ALL mode activates.
 #
 # ── Rule logic ───────────────────────────────────────────────────────
-#   require_all: false (default) → matches if ANY condition is true  (OR)
-#   require_all: true            → ALL conditions must match         (AND)
+#   require_all: true  (default) → ALL conditions must match         (AND)
+#   require_all: false           → matches if ANY condition is true  (OR)
+#   OR is dangerous in a whitelist: "bash + youruser" would authorize
+#   bash for every user AND every binary for youruser. Only opt in
+#   explicitly when you truly mean "any of these".
 #
 # ── Fields ───────────────────────────────────────────────────────────
 #   exe_paths            : exact binary path(s)
 #   exe_patterns         : glob patterns  (e.g. "/usr/bin/*")
 #   users                : allowed usernames  (case-insensitive)
 #   parent_exe_patterns  : required parent process pattern(s)
-#   require_all          : AND-mode across all conditions above
+#   cmdline_patterns     : glob(s) on the joined command line
+#   exe_sha256           : pinned SHA-256 hex digest(s) of the binary
+#                          (strongest allowlist; get one with sha256sum)
+#   require_all          : AND-mode across all conditions above (default)
 #
 # ── What gets BLOCKED by default ────────────────────────────────────
 #   · Any process not listed below
@@ -115,3 +121,15 @@ authorized_rules:
 #      - "/usr/bin/python3"
 #    users:
 #      - "root"
+
+  # ── Example: hash-pinned backup tool (uncomment + fill digest) ────
+  # - name: "pinned-backup"
+  #   exe_sha256:
+  #     - "REPLACE_WITH_SHA256SUM_OF_THE_BINARY"
+  #   users: ["backup"]
+  #
+  # ── Example: command-line scoped rule ─────────────────────────────
+  # - name: "deploy-script"
+  #   exe_patterns: ["/usr/bin/python3"]
+  #   cmdline_patterns: ["*deploy.py --prod*"]
+  #   users: ["deploy"]

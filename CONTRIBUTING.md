@@ -15,8 +15,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 
 # Install dependencies
-pip install -r requirements.txt
-pip install pyflakes   # for linting
+pip install -e ".[dev]"   # pytest, ruff, mypy
 ```
 
 Run in demo mode to verify everything works:
@@ -77,8 +76,8 @@ def _pagerduty_payload(self, event, tag: str) -> dict:
         "payload": {
             "summary": f"AegisMimic: Unauthorized access{tag}",
             "severity": "critical",
-            "custom_details": { ... },
-        }
+            "custom_details": {...},
+        },
     }
 ```
 
@@ -111,8 +110,9 @@ Keep decoys realistic. The goal is that a real attacker looking at the file woul
 2. Make your changes with tests if applicable
 3. Verify CI passes locally:
    ```bash
-   python3 -c "import ast; [ast.parse(open(f).read()) for f in __import__('pathlib').Path('.').rglob('*.py')]"
-   python3 -c "from core.daemon import AegisDaemon; print('imports OK')"
+   pytest -q
+   ruff check .
+   mypy aegismimic.py core audit
    ```
 4. Open a pull request against `main` with a clear description of what the change does and why
 

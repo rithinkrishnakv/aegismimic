@@ -15,12 +15,11 @@ Complexity: O(n_pids × n_fds) — fast in practice because:
   · We only run on inotify events, not in a continuous loop
 """
 
+import logging
 import os
 import pwd
-import time
-import logging
-from pathlib import Path
 from dataclasses import dataclass
+from pathlib import Path
 from typing import List, Optional, Tuple
 
 log = logging.getLogger("process")
@@ -29,18 +28,17 @@ log = logging.getLogger("process")
 @dataclass
 class ProcessInfo:
     pid: int
-    exe: str                    # Resolved binary path (/proc/<pid>/exe)
-    ppid: int                   # Parent PID
-    parent_exe: str             # Parent's binary path
-    cmdline: List[str]          # Full argv (/proc/<pid>/cmdline)
-    username: str               # Owning user (resolved from UID)
-    open_fd_count: int          # Total open file descriptors
-    open_paths: List[str]       # Resolved non-socket FD paths (capped at 50)
-    start_time: float           # Process start time in clock ticks / HZ
+    exe: str  # Resolved binary path (/proc/<pid>/exe)
+    ppid: int  # Parent PID
+    parent_exe: str  # Parent's binary path
+    cmdline: List[str]  # Full argv (/proc/<pid>/cmdline)
+    username: str  # Owning user (resolved from UID)
+    open_fd_count: int  # Total open file descriptors
+    open_paths: List[str]  # Resolved non-socket FD paths (capped at 50)
+    start_time: float  # Process start time in clock ticks / HZ
 
 
 class ProcessInspector:
-
     # ──────────────────────────────────────────────────────────────────
     #  Primary: find PIDs with open FDs into watch_path
     # ──────────────────────────────────────────────────────────────────
@@ -79,7 +77,9 @@ class ProcessInspector:
     #  Fallback: find recent accessors via /proc/*/maps + birth time
     # ──────────────────────────────────────────────────────────────────
 
-    def find_recent_accessors(self, watch_path: str, window_seconds: float = 5.0) -> List[int]:
+    def find_recent_accessors(
+        self, watch_path: str, window_seconds: float = 5.0
+    ) -> List[int]:
         """
         For transient accessors that already closed their FD by the time
         we finish scanning, look for processes that:
@@ -109,7 +109,7 @@ class ProcessInspector:
                 if stat_path.exists():
                     stat_raw = stat_path.read_text()
                     rparen = stat_raw.rfind(")")
-                    fields = stat_raw[rparen + 2:].split()
+                    fields = stat_raw[rparen + 2 :].split()
                     if len(fields) > 19:
                         start_ticks = int(fields[19])
                         process_age = uptime - (start_ticks / hz)
@@ -134,12 +134,14 @@ class ProcessInspector:
         Read everything available from /proc/<pid>/ about a process.
         Returns None if the process has exited before we could inspect it.
         """
+        if not Path(f"/proc/{pid}").exists():
+            return None
         try:
-            exe          = self._read_exe(pid)
-            ppid, stime  = self._read_stat(pid)
-            cmdline      = self._read_cmdline(pid)
-            username     = self._read_username(pid)
-            parent_exe   = self._read_exe(ppid) if ppid else "unknown"
+            exe = self._read_exe(pid)
+            ppid, stime = self._read_stat(pid)
+            cmdline = self._read_cmdline(pid)
+            username = self._read_username(pid)
+            parent_exe = self._read_exe(ppid) if ppid else "unknown"
             open_paths, fd_count = self._read_open_paths(pid)
 
             return ProcessInfo(
@@ -186,9 +188,9 @@ class ProcessInspector:
         try:
             raw = Path(f"/proc/{pid}/stat").read_text()
             rparen = raw.rfind(")")
-            fields = raw[rparen + 2:].split()
-            ppid        = int(fields[1])    # 4th field overall
-            start_ticks = int(fields[19])   # 22nd field overall
+            fields = raw[rparen + 2 :].split()
+            ppid = int(fields[1])  # 4th field overall
+            start_ticks = int(fields[19])  # 22nd field overall
             hz = self._get_clock_hz()
             return ppid, start_ticks / hz
         except (OSError, IndexError, ValueError):

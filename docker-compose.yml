@@ -1,0 +1,19 @@
+# Dev/test lab: daemon + attacker share a volume inside containers.
+# This protects the CONTAINER only, never the host. See README.
+services:
+  aegis:
+    build: .
+    container_name: aegis_daemon
+    volumes:
+      - honey:/secure/backup
+      - ./audit:/var/log/aegismimic
+    command: ["--watch", "/secure/backup", "--config", "config/policy.yaml",
+              "--log-file", "/var/log/aegismimic/audit.log", "--dry-run"]
+  attacker:
+    image: python:3.12-slim
+    container_name: aegis_attacker
+    volumes:
+      - honey:/secure/backup
+    command: ["sleep", "infinity"]
+volumes:
+  honey:

@@ -16,10 +16,11 @@ Snapshots are saved as pretty-printed JSON:
 
 import json
 import logging
-import os
 import time
 from pathlib import Path
 from typing import Dict, List, Optional
+
+from core import __version__
 
 log = logging.getLogger("snapshot")
 
@@ -36,32 +37,38 @@ class SnapshotManager:
         Returns the path of the saved snapshot.
         Raises OSError if the snapshot directory is not writable.
         """
-        ts       = time.strftime("%Y%m%d_%H%M%S", time.gmtime())
+        ts = time.strftime("%Y%m%d_%H%M%S", time.gmtime())
         filename = f"aegismimic_snap_{pid}_{ts}.json"
+        if self.snapshot_dir is None:
+            raise OSError("Snapshot directory not configured")
+        self.snapshot_dir.mkdir(parents=True, exist_ok=True)
         out_path = self.snapshot_dir / filename
 
         snapshot = {
-            "aegismimic_version": "1.0.0",
-            "captured_at":  time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "note":         "Captured immediately before SIGTERM — process still alive at capture time.",
+            "aegismimic_version": __version__,
+            "captured_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "note": (
+                "Captured immediately before response — "
+                "process still alive at capture time."
+            ),
             "process": {
-                "pid":          pid,
-                "exe":          proc_info.exe,
-                "ppid":         proc_info.ppid,
-                "parent_exe":   proc_info.parent_exe,
-                "cmdline":      proc_info.cmdline,
-                "username":     proc_info.username,
+                "pid": pid,
+                "exe": proc_info.exe,
+                "ppid": proc_info.ppid,
+                "parent_exe": proc_info.parent_exe,
+                "cmdline": proc_info.cmdline,
+                "username": proc_info.username,
                 "open_fd_count": proc_info.open_fd_count,
-                "open_paths":   proc_info.open_paths,
-                "start_time":   proc_info.start_time,
+                "open_paths": proc_info.open_paths,
+                "start_time": proc_info.start_time,
             },
-            "environ":   self._read_environ(pid),
-            "status":    self._read_status(pid),
-            "maps":      self._read_maps(pid),
-            "net_tcp":   self._read_net(pid, "tcp"),
-            "net_tcp6":  self._read_net(pid, "tcp6"),
-            "net_udp":   self._read_net(pid, "udp"),
-            "io":        self._read_io(pid),
+            "environ": self._read_environ(pid),
+            "status": self._read_status(pid),
+            "maps": self._read_maps(pid),
+            "net_tcp": self._read_net(pid, "tcp"),
+            "net_tcp6": self._read_net(pid, "tcp6"),
+            "net_udp": self._read_net(pid, "udp"),
+            "io": self._read_io(pid),
         }
 
         out_path.write_text(json.dumps(snapshot, indent=2, default=str))
@@ -78,7 +85,7 @@ class SnapshotManager:
         May reveal: C2 URLs in env vars, staging paths, injected credentials.
         """
         try:
-            raw   = Path(f"/proc/{pid}/environ").read_bytes()
+            raw = Path(f"/proc/{pid}/environ").read_bytes()
             pairs = raw.decode("utf-8", errors="replace").split("\x00")
             result: Dict[str, str] = {}
             for pair in pairs:
@@ -95,7 +102,7 @@ class SnapshotManager:
         UID/GID, memory usage (VmRSS, VmPeak), thread count, and capabilities.
         """
         try:
-            text   = Path(f"/proc/{pid}/status").read_text()
+            text = Path(f"/proc/{pid}/status").read_text()
             result: Dict[str, str] = {}
             for line in text.splitlines():
                 if ":" in line:
@@ -140,7 +147,7 @@ class SnapshotManager:
         exfiltration volume.
         """
         try:
-            text   = Path(f"/proc/{pid}/io").read_text()
+            text = Path(f"/proc/{pid}/io").read_text()
             result: Dict[str, str] = {}
             for line in text.splitlines():
                 if ":" in line:

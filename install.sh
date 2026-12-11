@@ -82,7 +82,7 @@ ok "Directories created."
 # ── Copy project files ────────────────────────────────────────────────
 info "Installing to ${INSTALL_DIR}..."
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cp -r "$SCRIPT_DIR"/{aegismimic.py,core,audit,requirements.txt} "$INSTALL_DIR/"
+cp -r "$SCRIPT_DIR"/{aegismimic.py,core,audit,requirements.txt,pyproject.toml} "$INSTALL_DIR/"
 chmod +x "${INSTALL_DIR}/aegismimic.py"
 ok "Files installed."
 

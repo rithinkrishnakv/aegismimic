@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aegismimic"
+version = "1.0.0"
+description = "Honey directory engine with active deception for Linux servers"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Rimu" }]
+keywords = ["honeypot", "deception", "security", "inotify", "canary"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+dependencies = [
+    "inotify==0.2.10; sys_platform == 'linux'",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff", "mypy"]
+
+[project.scripts]
+aegismimic = "aegismimic:main"
+
+[project.urls]
+Homepage = "https://github.com/rithinkrishnakv/aegismimic"
+Repository = "https://github.com/rithinkrishnakv/aegismimic"
+
+# Flat layout kept deliberately: `python3 aegismimic.py` from a clone and
+# the installed `aegismimic` console script share the same modules.
+[tool.setuptools]
+py-modules = ["aegismimic"]
+packages = ["core", "audit"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]  # UP omitted: py39-compatible typing
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_unused_ignores = false

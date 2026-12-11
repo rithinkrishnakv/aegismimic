@@ -1,0 +1,19 @@
+# Host protection via Docker: pid: host shares the host PID namespace so
+# /proc sees host processes and signals reach them. Requires privilege.
+# Edit the volume path to the real directory you want to guard, and
+# review config/policy.yaml first — response defaults to kill.
+# Prefer the native systemd install (./install.sh) where possible.
+services:
+  aegis-host-guard:
+    build: .
+    container_name: aegismimic_host_guard
+    pid: "host"
+    privileged: true
+    restart: unless-stopped
+    volumes:
+      - /opt/aegismimic/honey:/secure/backup
+      - /var/log/aegismimic:/var/log/aegismimic
+      - ./config/policy.yaml:/opt/aegismimic/config/policy.yaml:ro
+    command: ["--watch", "/secure/backup", "--config", "config/policy.yaml",
+              "--log-file", "/var/log/aegismimic/audit.log",
+              "--snapshot-dir", "/var/log/aegismimic/snapshots"]
